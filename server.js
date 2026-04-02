@@ -22,8 +22,8 @@
  *     GET  /api/distance/session/:id→ single session detail
  * 
  * CSV files on Dropbox:
- *   shortgame_rounds.csv   — one row per round (summary)
- *   shortgame_shots.csv    — one row per shot
+ *   shortgame_rounds_brent.csv   — one row per round (summary)
+ *   shortgame_shots_brent.csv    — one row per shot
  *   distance_sessions.csv  — one row per session (summary)
  *   distance_shots.csv     — one row per shot
  * ============================================================
@@ -60,7 +60,7 @@ app.get('/api/health', (req, res) => {
 
 app.get('/api/distance/custom-tests', async (req, res) => {
   try {
-    const tests = await readJSON('wedgelab_custom_tests.json');
+    const tests = await readJSON('wedgelab_custom_tests_brent.json');
     res.json({ tests: tests || [] });
   } catch (err) {
     res.json({ tests: [] });
@@ -69,7 +69,7 @@ app.get('/api/distance/custom-tests', async (req, res) => {
 
 app.post('/api/distance/custom-tests', async (req, res) => {
   try {
-    await writeJSON('wedgelab_custom_tests.json', req.body.tests || []);
+    await writeJSON('wedgelab_custom_tests_brent.json', req.body.tests || []);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -78,7 +78,7 @@ app.post('/api/distance/custom-tests', async (req, res) => {
 
 app.get('/api/distance/hidden-tests', async (req, res) => {
   try {
-    const hidden = await readJSON('wedgelab_hidden_tests.json');
+    const hidden = await readJSON('wedgelab_hidden_tests_brent.json');
     res.json({ hidden: hidden || [] });
   } catch (err) {
     res.json({ hidden: [] });
@@ -87,7 +87,7 @@ app.get('/api/distance/hidden-tests', async (req, res) => {
 
 app.post('/api/distance/hidden-tests', async (req, res) => {
   try {
-    await writeJSON('wedgelab_hidden_tests.json', req.body.hidden || []);
+    await writeJSON('wedgelab_hidden_tests_brent.json', req.body.hidden || []);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -174,8 +174,8 @@ app.post('/api/shortgame/round', async (req, res) => {
 
     // Save to Dropbox
     await Promise.all([
-      appendCSV('shortgame_rounds.csv', [roundRow], SHORTGAME_ROUND_COLS),
-      appendCSV('shortgame_shots.csv',  shotRows,   SHORTGAME_SHOT_COLS),
+      appendCSV('shortgame_rounds_brent.csv', [roundRow], SHORTGAME_ROUND_COLS),
+      appendCSV('shortgame_shots_brent.csv',  shotRows,   SHORTGAME_SHOT_COLS),
     ]);
 
     res.json({ round_id, up_and_down_pct: upAndDownPct, total_strokes: totalStrokes });
@@ -196,7 +196,7 @@ app.get('/api/shortgame/history', async (req, res) => {
   try {
     const { timeframe = 'all', challenge } = req.query;
 
-    let rounds = await readCSV('shortgame_rounds.csv');
+    let rounds = await readCSV('shortgame_rounds_brent.csv');
 
     // Filter by challenge if specified
     if (challenge) {
@@ -233,8 +233,8 @@ app.get('/api/shortgame/round/:id', async (req, res) => {
     const { id } = req.params;
 
     const [rounds, shots] = await Promise.all([
-      readCSV('shortgame_rounds.csv'),
-      readCSV('shortgame_shots.csv'),
+      readCSV('shortgame_rounds_brent.csv'),
+      readCSV('shortgame_shots_brent.csv'),
     ]);
 
     const round = rounds.find(r => r.round_id === id);
@@ -279,8 +279,8 @@ app.get('/api/shortgame/stats', async (req, res) => {
     const { timeframe = 'all', challenge } = req.query;
 
     let [rounds, shots] = await Promise.all([
-      readCSV('shortgame_rounds.csv'),
-      readCSV('shortgame_shots.csv'),
+      readCSV('shortgame_rounds_brent.csv'),
+      readCSV('shortgame_shots_brent.csv'),
     ]);
 
     if (challenge) {
@@ -398,7 +398,7 @@ app.post('/api/distance/session', async (req, res) => {
       was_manual:   s.wasManual ? 'true' : 'false',
     }));
 
-    await appendCSV('wedgelab_distance.csv', shotRows, DISTANCE_SHOT_COLS);
+    await appendCSV('wedgelab_distance_brent.csv', shotRows, DISTANCE_SHOT_COLS);
 
     // Calculate session summary to return to client
     const totalSG      = parseFloat(session.shots.reduce((sum, s) => sum + s.sg, 0).toFixed(3));
@@ -423,7 +423,7 @@ app.get('/api/distance/history', async (req, res) => {
   try {
     const { timeframe = 'all', test_id } = req.query;
 
-    let shots = await readCSV('wedgelab_distance.csv');
+    let shots = await readCSV('wedgelab_distance_brent.csv');
 
     if (test_id) shots = shots.filter(s => s.test_id === test_id);
 
@@ -491,7 +491,7 @@ app.get('/api/distance/session/:id', async (req, res) => {
   try {
     const { id } = req.params;
 
-    const allShots = await readCSV('wedgelab_distance.csv');
+    const allShots = await readCSV('wedgelab_distance_brent.csv');
     const shots = allShots
       .filter(s => s.session_id === id)
       .map(s => ({
@@ -514,7 +514,7 @@ app.get('/api/distance/session/:id', async (req, res) => {
     const totalSG = parseFloat(sgs.reduce((a, b) => a + b, 0).toFixed(3));
     const avgMiss = parseFloat((misses.reduce((a, b) => a + b, 0) / misses.length).toFixed(1));
 
-    const firstRaw = (await readCSV('wedgelab_distance.csv')).find(s => s.session_id === id);
+    const firstRaw = (await readCSV('wedgelab_distance_brent.csv')).find(s => s.session_id === id);
 
     res.json({
       session: {
